@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 
 // 1. SCSS 스타일시트 임포트
-// (HTML의 <link>로 이동했지만, Vite HMR을 위해 유지할 수 있습니다)
 import './style.scss';
 
 // 헬퍼 함수: 스프라이트 시트 프레임 수 확인
@@ -39,9 +38,10 @@ function checkFrames(
 class GameScene extends Phaser.Scene {
   private player!: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
-  private map!: Phaser.Tilemaps.Tilemap; // ❗️ 맵 변수를 클래스 속성으로 승격
+  private map!: Phaser.Tilemaps.Tilemap;
   private mainCamera!: Phaser.Cameras.Scene2D.Camera;
-  private isFollowing: boolean = false; // ❗️ 카메라 팔로우 상태 변수
+  private isFollowing: boolean = false;
+  private playerSpeed: number = 200; // ❗️ 플레이어 속도를 클래스 변수로 선언
 
   constructor() {
     super('GameScene');
@@ -49,7 +49,7 @@ class GameScene extends Phaser.Scene {
 
   // 3. 리소스 로드 (preload)
   preload() {
-    console.log('--- V19 TEST: preload() 시작 (8-dir move fix) ---');
+    console.log('--- V20 TEST: preload() 시작 (Speed Slider) ---');
 
     this.load.on('filefail', (key: string) => {
       console.error(
@@ -107,7 +107,7 @@ class GameScene extends Phaser.Scene {
 
   // 4. 씬 생성 (create)
   create() {
-    console.log('--- V19 TEST: create() 시작 (8-dir move fix) ---');
+    console.log('--- V20 TEST: create() 시작 (Speed Slider) ---');
 
     // 맵 생성 및 클래스 속성에 할당
     this.map = this.make.tilemap({ key: 'map_demo' });
@@ -146,15 +146,16 @@ class GameScene extends Phaser.Scene {
     this.player.setOrigin(0.5, 0.75);
     this.player.body.setSize(32, 32);
     this.player.body.setOffset(32, 60);
+    this.player.setCollideWorldBounds(true); // ❗️ 맵 경계 밖으로 나가지 않도록 설정
 
     // 플레이어와 충돌 레이어 간의 충돌 적용
     this.physics.add.collider(this.player, groundLayer);
 
     // 카메라 설정
     this.mainCamera = this.cameras.main;
-    this.mainCamera.setZoom(1); // ❗️ 기본 줌 1배 (맵 전체 보기)
+    this.mainCamera.setZoom(1); // 기본 줌 1배
 
-    // ❗️ 맵 중앙 정렬 버그 수정: setBounds를 제거하고 centerOn을 사용합니다.
+    // 맵이 캔버스보다 작으므로, 맵의 중앙에 카메라를 맞춥니다.
     this.mainCamera.centerOn(
       this.map.widthInPixels / 2,
       this.map.heightInPixels / 2,
@@ -177,13 +178,13 @@ class GameScene extends Phaser.Scene {
       return;
     }
 
-    // ❗️ 팔로우 상태가 아닐 때(Free Pan 모드) 플레이어 이동을 막던 버그 수정
-    const speed = 200;
+    // ❗️ speed 상수를 this.playerSpeed 변수로 변경
+    const speed = this.playerSpeed;
     let velocityX = 0;
     let velocityY = 0;
     let currentAnim = this.player.anims.currentAnim?.key || 'anim_idle_se';
 
-    // ❗️❗️ V19: 8방향 아이소메트릭 이동 로직 수정 ❗️❗️
+    // ❗️ V19: 8방향 아이소메트릭 이동 로직
     const left = this.cursors.left.isDown;
     const right = this.cursors.right.isDown;
     const up = this.cursors.up.isDown;
@@ -233,7 +234,6 @@ class GameScene extends Phaser.Scene {
       velocityY = 0;
       currentAnim = 'anim_walk_se'; // 또는 'anim_walk_ne'
     }
-    // ❗️❗️ V19 로직 끝 ❗️❗️
 
     this.player.body.velocity.x = velocityX;
     this.player.body.velocity.y = velocityY;
@@ -249,11 +249,6 @@ class GameScene extends Phaser.Scene {
     }
 
     this.player.setDepth(this.player.y);
-
-    // 카메라 팔로우 업데이트
-    if (this.isFollowing) {
-      // this.mainCamera.startFollow가 이미 호출되었으므로 별도 처리 필요 없음
-    }
   }
 
   // 6. 플레이어 애니메이션 생성 헬퍼 함수
@@ -325,31 +320,27 @@ class GameScene extends Phaser.Scene {
   }
 
   // ----------------------------------------------------
-  // ❗️ UI 제어용 Public 메서드들 (V18 수정)
+  // ❗️ UI 제어용 Public 메서드들
   // ----------------------------------------------------
 
   /**
-   * 카메라 줌 인
+   * ❗️ UI에서 플레이어 속도를 설정하기 위한 함수
    */
+  public setPlayerSpeed(newSpeed: number) {
+    this.playerSpeed = newSpeed;
+  }
+
   public zoomIn() {
     this.mainCamera.zoomTo(this.mainCamera.zoom + 0.5, 300);
   }
 
-  /**
-   * 카메라 줌 아웃
-   */
   public zoomOut() {
     this.mainCamera.zoomTo(this.mainCamera.zoom - 0.5, 300);
   }
 
-  /**
-   * 카메라 패닝 (Pan)
-   * ❗️ 버그 수정: .pan() 대신 .scrollX/Y를 직접 제어
-   */
   public pan(dx: number, dy: number) {
     if (this.isFollowing) {
       console.warn('플레이어 추적 중에는 카메라를 수동으로 패닝할 수 없습니다.');
-      // UI에서 'Follow'를 껐는지 확인
       const toggle = document.getElementById(
         'follow-toggle',
       ) as HTMLInputElement;
@@ -363,9 +354,6 @@ class GameScene extends Phaser.Scene {
     this.mainCamera.scrollY += dy;
   }
 
-  /**
-   * 플레이어 추적 모드 On/Off
-   */
   public toggleFollow(follow: boolean) {
     this.isFollowing = follow;
     if (follow) {
@@ -377,10 +365,6 @@ class GameScene extends Phaser.Scene {
     }
   }
 
-  /**
-   * 카메라를 기본 줌/위치로 리셋
-   * ❗️ 버그 수정: this.map을 참조하도록 변경
-   */
   public resetCamera() {
     console.log('카메라: 리셋');
     // 맵 중앙으로 카메라 이동
@@ -410,11 +394,21 @@ const config: Phaser.Types.Core.GameConfig = {
   height: 768,
   parent: 'game-container', // index.html과 일치
   backgroundColor: '#2d2d2d',
+  // ❗️ physics 설정을 한 곳으로 통합 (Vite 빌드 오류 방지)
   physics: {
     default: 'arcade',
     arcade: {
       gravity: { y: 0 },
       debug: false,
+      // ❗️ 맵 경계 설정
+      bounds: {
+        x: 0,
+        y: 0,
+        width: 768,  // 12타일 * 64px
+        height: 384, // 12타일 * 32px
+        // 참고: 이 값은 맵 크기가 바뀔 때마다 수동으로 업데이트해야 합니다.
+        // (또는 create()에서 this.physics.world.setBounds()로 동적 설정)
+      },
     },
   },
   scene: [GameScene],

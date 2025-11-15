@@ -28,7 +28,7 @@ canvas {
   -ms-user-select: none;
 }
 
-/* ❗️ --- 카메라 UI 스타일 추가 --- ❗️ */
+/* 카메라 UI 스타일 */
 .ui-overlay {
   position: fixed;
   top: 15px;
@@ -42,6 +42,7 @@ canvas {
   gap: 12px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   user-select: none;
+  min-width: 160px; // ❗️ 최소 너비 설정
 
   label {
     font-size: 0.9em;
@@ -82,13 +83,31 @@ canvas {
       margin-bottom: 0;
       color: white;
     }
+
+    /* ❗️ --- 속도 슬라이더 스타일 추가 --- ❗️ */
+    label[for='speed-slider'] {
+      color: white;
+      font-size: 0.9em;
+      margin-bottom: 5px;
+    }
+    #speed-value {
+      font-weight: bold;
+      color: #81c784; // 밝은 녹색
+      float: right;
+    }
+    input[type='range'] {
+      width: 100%;
+      cursor: pointer;
+    }
+    /* ❗️ --- 스타일 끝 --- ❗️ */
   }
 
   .pan-controls {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 5px;
-    width: 120px;
+    // ❗️ 너비를 100%로 변경
+    width: 100%;
 
     #pan-up {
       grid-column: 2;
@@ -111,4 +130,3 @@ canvas {
     }
   }
 }
-/* ❗️ --- UI 스타일 끝 --- ❗️ */

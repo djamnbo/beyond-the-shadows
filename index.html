@@ -5,16 +5,29 @@
   <link rel="icon" type="image/svg+xml" href="/vite.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>beyond-the-shadows</title>
-  <!-- ❗️ SCSS 임포트 (main.ts가 아닌 HTML에서 직접 하도록 수정) ❗️ -->
   <link rel="stylesheet" href="/src/style.scss" />
 </head>
 <body>
-<!-- ❗️ ID를 "app"에서 "game-container"로 수정 ❗️ -->
-<!-- main.ts의 Phaser config(parent: 'game-container')와 일치해야 합니다. -->
 <div id="game-container"></div>
 
-<!-- ❗️ --- 카메라 UI 오버레이 (Zoom/Pan 복원) --- ❗️ -->
+<!-- 카메라 UI 오버레이 -->
 <div class="ui-overlay">
+  <!-- ❗️ --- 플레이어 속도 UI 추가 --- ❗️ -->
+  <div class="controls-group">
+    <label for="speed-slider"
+    >Player Speed: <span id="speed-value">200</span></label
+    >
+    <input
+      type="range"
+      id="speed-slider"
+      min="50"
+      max="500"
+      value="200"
+      step="10"
+    />
+  </div>
+  <!-- ❗️ --- UI 끝 --- ❗️ -->
+
   <div class="controls-group">
     <label>Zoom</label>
     <button id="zoom-in" title="Zoom In">+</button>
@@ -30,7 +43,6 @@
     </div>
   </div>
   <div class="controls-group">
-    <!-- ❗️ 'checked' 속성을 제거하여 기본값을 "팔로우 안 함"으로 변경합니다 -->
     <input type="checkbox" id="follow-toggle" />
     <label for="follow-toggle">Follow Player</label>
   </div>
@@ -38,10 +50,8 @@
     <button id="reset-camera">Reset Camera</button>
   </div>
 </div>
-<!-- ❗️ --- UI 끝 --- ❗️ -->
 
 <script type="module" src="/src/main.ts"></script>
-<!-- ❗️ UI 컨트롤러 스크립트 추가 ❗️ -->
 <script type="module" src="/src/ui-controls.ts"></script>
 </body>
 </html>
